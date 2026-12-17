@@ -630,6 +630,81 @@ test("AppBox API, deeplink, events, and admin CRUD", async (t) => {
   assert.equal(nivmCatalogItem.h, packageHash);
   assert.equal(nivmCatalogItem.nh, nivmHash);
 
+  const runtimeProfile = {
+    schemaVersion: 1,
+    minimumHostRuntime: 2,
+    launchMode: "full-process",
+    requiredCapabilities: ["nivm-v1", "hbuilder-bootstrap-v1", "scene-lifecycle-v1"]
+  };
+  const profileUpdate = await request(baseUrl, "/admin/apps/qa_nivm_app", {
+    method: "PUT", headers: authHeaders,
+    body: JSON.stringify({ runtimeProfile })
+  });
+  assert.deepEqual(profileUpdate.data.runtimeProfile, runtimeProfile);
+  const runtimeHeaders = {
+    "X-AppBox-Host-Runtime": "2",
+    "X-AppBox-Host-Capabilities": runtimeProfile.requiredCapabilities.join(",")
+  };
+  const profileCatalog = decryptJson(await request(baseUrl, "/api/v1/appbox/catalog", {
+    headers: runtimeHeaders
+  }));
+  const profiledItem = profileCatalog.c
+    .flatMap((category) => category.g.flatMap((group) => group.a))
+    .find((app) => app.id === "qa_nivm_app");
+  assert.deepEqual(profiledItem.rp, runtimeProfile);
+  for (const headers of [{}, { "X-AppBox-Host-Runtime": "1" }, { "X-AppBox-Host-Runtime": "2" }]) {
+    const incompatible = decryptJson(await request(baseUrl, "/api/v1/appbox/catalog", { headers }));
+    assert.equal(incompatible.c.flatMap((category) => category.g.flatMap((group) => group.a))
+      .some((app) => app.id === "qa_nivm_app"), false);
+  }
+  await request(baseUrl, "/admin/mappings", {
+    method: "POST", headers: authHeaders,
+    body: JSON.stringify({ appId: "qa_nivm_app", externalAppId: "qa-profiled", platform: "ios", enabled: true })
+  });
+  await assert.rejects(() => request(baseUrl, "/api/v1/appbox/deeplink/resolve", {
+    method: "POST", body: JSON.stringify(encryptJson({ app_id: "qa-profiled" }))
+  }), /426/);
+  const compatibleLink = decryptJson(await request(baseUrl, "/api/v1/appbox/deeplink/resolve", {
+    method: "POST", body: JSON.stringify(encryptJson({
+      app_id: "qa-profiled", host_runtime: 2,
+      host_capabilities: runtimeProfile.requiredCapabilities
+    }))
+  }));
+  assert.deepEqual(compatibleLink.app.rp, runtimeProfile);
+  await request(baseUrl, "/admin/apps/qa_nivm_app", {
+    method: "PUT", headers: authHeaders,
+    body: JSON.stringify({ runtimeProfile: { ...runtimeProfile, minimumHostRuntime: 1, requiredCapabilities: [] } })
+  });
+  const legacyCatalog = decryptJson(await request(baseUrl, "/api/v1/appbox/catalog"));
+  assert.equal(legacyCatalog.c.flatMap((category) => category.g.flatMap((group) => group.a))
+    .some((app) => app.id === "qa_nivm_app"), false);
+  await request(baseUrl, "/admin/apps/qa_nivm_app", {
+    method: "PUT", headers: authHeaders, body: JSON.stringify({ runtimeProfile })
+  });
+
+  const urlOnlyUpdate = await request(baseUrl, "/admin/apps/qa_nivm_app", {
+    method: "PUT", headers: authHeaders,
+    body: JSON.stringify({ downloadUrl: "https://example.com/qa-app-v3.zip" })
+  });
+  assert.deepEqual(urlOnlyUpdate.data.runtimeProfile, runtimeProfile);
+  for (const invalid of [
+    { ...runtimeProfile, launchMode: "run-script" },
+    { ...runtimeProfile, schemaVersion: 99 },
+    { ...runtimeProfile, minimumHostRuntime: 0 },
+    { ...runtimeProfile, patch: "executable-code" },
+    { ...runtimeProfile, requiredCapabilities: ["../../plugin.dylib"] }
+  ]) {
+    await assert.rejects(() => request(baseUrl, "/admin/apps/qa_nivm_app", {
+      method: "PUT", headers: authHeaders,
+      body: JSON.stringify({ runtimeProfile: invalid })
+    }), /400 Bad Request/);
+  }
+  const removedProfile = await request(baseUrl, "/admin/apps/qa_nivm_app", {
+    method: "PUT", headers: authHeaders,
+    body: JSON.stringify({ runtimeProfile: null })
+  });
+  assert.equal(Object.hasOwn(removedProfile.data, "runtimeProfile"), false);
+
   const created = await request(baseUrl, "/admin/apps", {
     method: "POST",
     headers: authHeaders,

@@ -787,6 +787,14 @@ final class AijinLauncherViewController: UIViewController {
   }
 
   private func downloadPornhub(_ descriptor: PlayBoxGuestDescriptor) {
+    do {
+      _ = try GuestRuntimeProfile.resolve(
+        appInfo: [:], catalogProfile: descriptor.runtimeProfile, usesFlutterSidecar: true
+      )
+    } catch {
+      showFailure(error.localizedDescription)
+      return
+    }
     guard let url = descriptor.packageURL else {
       showFailure("\(descriptor.displayName) 下载地址无效")
       return
@@ -1141,6 +1149,25 @@ final class AijinLauncherViewController: UIViewController {
     descriptor: PlayBoxGuestDescriptor?
   ) {
     guard !launchInProgress else { return }
+    let launchMode: GuestLaunchMode
+    do {
+      if runtimeKind == "playbox" {
+        guard let descriptor, let guest = installedPlayBoxGuests[descriptor.id] else {
+          showFailure("应用尚未安装，请先安装后重试")
+          return
+        }
+        launchMode = try GuestRuntimeProfile.resolve(
+          appBundleURL: guest.appBundleURL, catalogProfile: descriptor.runtimeProfile
+        )
+      } else {
+        launchMode = try GuestRuntimeProfile.resolve(
+          appInfo: [:], catalogProfile: flutterCatalogApp?.runtimeProfile, usesFlutterSidecar: true
+        )
+      }
+    } catch {
+      showFailure(error.localizedDescription)
+      return
+    }
     guard preparePlayBoxContinuationMarker(playBox: descriptor != nil) else {
       showFailure("无法准备应用自动续启，请重试")
       return
@@ -1175,7 +1202,7 @@ final class AijinLauncherViewController: UIViewController {
       self.updateLaunchProgress(0.94, detail: "首次启动正在初始化，请稍候", showsPercentage: false)
       let startItem = DispatchWorkItem { [weak self] in
         guard let self, self.launchInProgress else { return }
-        self.performGuestLaunch(runtimeKind: runtimeKind, descriptor: visibleDescriptor)
+        self.performGuestLaunch(runtimeKind: runtimeKind, descriptor: visibleDescriptor, launchMode: launchMode)
       }
       self.launchWorkItems.append(startItem)
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.14, execute: startItem)
@@ -1189,10 +1216,11 @@ final class AijinLauncherViewController: UIViewController {
 
   private func performGuestLaunch(
     runtimeKind: String,
-    descriptor: PlayBoxGuestDescriptor?
+    descriptor: PlayBoxGuestDescriptor?,
+    launchMode: GuestLaunchMode
   ) {
     let defaults = UserDefaults.standard
-    if runtimeKind == "playbox" && descriptor?.requiresFullProcessBootstrap != true {
+    if runtimeKind == "playbox" && launchMode == .inProcess {
       let launchResult = AijinLaunchSelectedPlayBoxGuestInProcess()
       print("AIJIN_RUNTIME in_process_guest_result=\(launchResult)")
       defaults.removeObject(forKey: "TempMailGuestLaunchToken")

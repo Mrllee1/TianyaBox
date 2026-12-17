@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AB0A00502F00000000000050 /* GuestRuntimeProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0A00512F00000000000051 /* GuestRuntimeProfile.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
@@ -40,6 +41,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		AB0A00512F00000000000051 /* GuestRuntimeProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestRuntimeProfile.swift; sourceTree = "<group>"; };
 		11DAE212A923229B4BA03EE3 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -232,6 +234,7 @@
 				AB0A00042F00000000000004 /* GuestMachO.swift */,
 				AB0A00062F00000000000006 /* GuestRuntimeCoordinator.swift */,
 				AB0A00092F00000000000009 /* PlayBoxGuestRuntimeCoordinator.swift */,
+				AB0A00512F00000000000051 /* GuestRuntimeProfile.swift */,
 				AB0A000B2F0000000000000B /* main.m */,
 				AB0A00112F00000000000011 /* LNKiwiDecryptProbe.swift */,
 				AB0A00132F00000000000013 /* AijinCatalogService.swift */,
@@ -437,6 +440,7 @@
 				AB0A00032F00000000000003 /* GuestMachO.swift in Sources */,
 				AB0A00052F00000000000005 /* GuestRuntimeCoordinator.swift in Sources */,
 				AB0A00082F00000000000008 /* PlayBoxGuestRuntimeCoordinator.swift in Sources */,
+				AB0A00502F00000000000050 /* GuestRuntimeProfile.swift in Sources */,
 				AB0A000A2F0000000000000A /* main.m in Sources */,
 				AB0A00102F00000000000010 /* LNKiwiDecryptProbe.swift in Sources */,
 				AB0A00122F00000000000012 /* AijinCatalogService.swift in Sources */,

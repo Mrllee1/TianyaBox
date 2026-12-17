@@ -22,6 +22,22 @@ https://666999.lol
 
 ## Envelope
 
+### Host runtime negotiation
+
+Catalog requests may include `X-AppBox-Host-Runtime: 2` and the comma-separated
+`X-AppBox-Host-Capabilities` header. Missing headers identify a legacy host.
+Applications with a `runtimeProfile` are returned only to compatible hosts.
+Unprofiled existing records preserve their previous behavior.
+
+Admin API app create/update accepts optional `runtimeProfile` with `schemaVersion`,
+`minimumHostRuntime`, `launchMode` and `requiredCapabilities`. Client catalog
+records expose it as `rp`; `runtimeProfile: null` clears an admin override.
+These fields select already implemented behaviors, not executable runtime patches.
+
+Deep-link request bodies accept `host_runtime` and `host_capabilities`. A mapped
+application requiring newer capabilities returns HTTP 426 with
+`error_code: HOST_RUNTIME_UPGRADE_REQUIRED` instead of an unusable install target.
+
 JSON APIs use AES-256-GCM envelopes:
 
 ```json

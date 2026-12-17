@@ -6,6 +6,13 @@ import { AppBoxApp, AppBoxCategory, AppBoxExternalMapping, AppBoxGroup, AppBoxSt
 import { AssetsService } from "../assets/assets.service";
 import { EventsService } from "../events/events.service";
 
+const RuntimeProfileSchema = z.object({
+  schemaVersion: z.literal(1),
+  minimumHostRuntime: z.number().int().min(1).max(65535),
+  launchMode: z.enum(["auto", "in-process", "full-process"]),
+  requiredCapabilities: z.array(z.string().regex(/^[a-z][a-z0-9-]{0,63}$/)).max(32)
+}).strict();
+
 const AppInputSchema = z.object({
   id: z.string().min(1).optional(),
   name: z.string().min(1),
@@ -19,6 +26,7 @@ const AppInputSchema = z.object({
   downloadSha256: z.string().regex(/^[a-fA-F0-9]{64}$/).optional(),
   nivmUrl: z.string().url().optional(),
   nivmSha256: z.string().regex(/^[a-fA-F0-9]{64}$/).optional(),
+  runtimeProfile: RuntimeProfileSchema.nullable().optional(),
   entryUrl: z.string().url().optional(),
   version: z.string().optional(),
   build: z.string().optional(),
@@ -118,6 +126,7 @@ export class AdminService {
       downloadSha256: input.downloadSha256?.toLowerCase(),
       nivmUrl: input.nivmUrl,
       nivmSha256: input.nivmSha256?.toLowerCase(),
+      runtimeProfile: input.runtimeProfile ?? undefined,
       entryUrl: input.entryUrl,
       version: input.version,
       build: input.build,
@@ -139,6 +148,9 @@ export class AdminService {
     const parsedInput = this.parseAppUpdate(rawBody);
     const input = {
       ...parsedInput,
+      ...(Object.hasOwn(parsedInput, "runtimeProfile")
+        ? { runtimeProfile: parsedInput.runtimeProfile ?? undefined }
+        : {}),
       ...(parsedInput.downloadSha256
         ? { downloadSha256: parsedInput.downloadSha256.toLowerCase() }
         : {}),
@@ -375,6 +387,9 @@ export class AdminService {
     }
     if (input.type === "web" && !input.entryUrl) {
       throw new BadRequestException("Web apps require entryUrl");
+    }
+    if (input.type !== "ipa" && input.runtimeProfile) {
+      throw new BadRequestException("Only IPA apps may declare runtimeProfile");
     }
   }
 

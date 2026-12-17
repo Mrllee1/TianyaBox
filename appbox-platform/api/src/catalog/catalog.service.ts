@@ -12,7 +12,7 @@ import { FileDataStore } from "../common/file-data-store";
 export class CatalogService {
   constructor(@Inject(FileDataStore) private readonly store: FileDataStore) {}
 
-  async getCatalog(): Promise<CatalogResponseDTO> {
+  async getCatalog(hostRuntime = 1, capabilities: string[] = []): Promise<CatalogResponseDTO> {
     const data = await this.store.read();
 
     // Temporarily hide the public catalog without mutating the admin-managed
@@ -27,7 +27,7 @@ export class CatalogService {
     }
 
     const enabledApps = data.apps
-      .filter((app) => app.enabled)
+      .filter((app) => app.enabled && this.supportsRuntime(app, hostRuntime, capabilities))
       .sort((a, b) => a.sort - b.sort);
 
     const categories: CatalogCategoryDTO[] = data.categories
@@ -75,8 +75,19 @@ export class CatalogService {
       ...(app.type === "ipa" && app.nivmUrl ? { nu: app.nivmUrl } : {}),
       ...(app.type === "ipa" && app.nivmSha256 ? { nh: app.nivmSha256 } : {}),
       ...(app.type === "ipa" && app.version ? { ver: app.version } : {}),
-      ...(app.type === "ipa" && app.build ? { build: app.build } : {})
+      ...(app.type === "ipa" && app.build ? { build: app.build } : {}),
+      ...(app.type === "ipa" && app.runtimeProfile ? { rp: app.runtimeProfile } : {})
     };
+  }
+
+  supportsRuntime(app: AppBoxApp, hostRuntime: number, capabilities: string[]): boolean {
+    const profile = app.runtimeProfile;
+    if (!profile) return true;
+    // Version 1 clients ignore runtimeProfile entirely. Never offer them an
+    // application whose requirements they cannot enforce, even if mislabelled.
+    return hostRuntime >= 2 && profile.schemaVersion === 1 &&
+      profile.minimumHostRuntime <= hostRuntime &&
+      profile.requiredCapabilities.every((capability) => capabilities.includes(capability));
   }
 
   private publicBaseUrl() {

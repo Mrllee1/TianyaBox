@@ -19,17 +19,13 @@ struct PlayBoxGuestDescriptor: Codable, Hashable {
   let expectedIPASHA256: String?
   let nivmURL: URL?
   let expectedNIVMSHA256: String?
+  let runtimeProfile: GuestRuntimeProfile?
 
   /// Source-built Flutter guests use the signed sidecar archive produced by
   /// Aijin's Flutter pipeline. Converted PlayBox guests embed raw
   /// `rocketship.nivm` inside the IPA and expose that raw file as `nivmURL`.
   var usesFlutterSidecar: Bool {
     nivmURL?.lastPathComponent.lowercased().hasSuffix(".nivm.zip") == true
-  }
-
-  /// HBuilder guests require their original main / UIApplicationMain bootstrap.
-  var requiresFullProcessBootstrap: Bool {
-    ["com.amk2ns2n9j.alan2is71", "com.igvideo.jingdong"].contains(expectedBundleIdentifier)
   }
 
   init(
@@ -48,7 +44,8 @@ struct PlayBoxGuestDescriptor: Codable, Hashable {
     packageURL: URL? = nil,
     expectedIPASHA256: String? = nil,
     nivmURL: URL? = nil,
-    expectedNIVMSHA256: String? = nil
+    expectedNIVMSHA256: String? = nil,
+    runtimeProfile: GuestRuntimeProfile? = nil
   ) {
     self.id = id
     self.storageIdentifier = storageIdentifier
@@ -66,6 +63,7 @@ struct PlayBoxGuestDescriptor: Codable, Hashable {
     self.expectedIPASHA256 = expectedIPASHA256?.lowercased()
     self.nivmURL = nivmURL
     self.expectedNIVMSHA256 = expectedNIVMSHA256?.lowercased()
+    self.runtimeProfile = runtimeProfile
   }
 
 }
@@ -106,6 +104,12 @@ final class PlayBoxGuestRuntimeCoordinator: NSObject, URLSessionDownloadDelegate
   func prepare(from remoteURL: URL) {
     terminalEventEmitted = false
     session?.invalidateAndCancel()
+    do {
+      try descriptor.runtimeProfile?.validateHostSupport()
+    } catch {
+      fail(error.localizedDescription)
+      return
+    }
 
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForRequest = 60
@@ -246,6 +250,10 @@ final class PlayBoxGuestRuntimeCoordinator: NSObject, URLSessionDownloadDelegate
       }
     }
 
+    let launchMode = try GuestRuntimeProfile.resolve(
+      appBundleURL: extractedApp, catalogProfile: descriptor.runtimeProfile
+    )
+    print("AIJIN_RUNTIME capability_check guest=\(descriptor.id) host=\(GuestRuntimeProfile.hostRuntimeVersion) launch=\(launchMode.rawValue)")
     emit(.status("身份与运行组件已验证，正在写入独立应用空间…"))
     let documents = try fileManager.url(
       for: .documentDirectory,

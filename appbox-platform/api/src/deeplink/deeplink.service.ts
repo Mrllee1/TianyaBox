@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { HttpException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { z } from "zod";
 import { FileDataStore } from "../common/file-data-store";
 import { CatalogService } from "../catalog/catalog.service";
@@ -10,7 +10,9 @@ export const DeeplinkResolveSchema = z.object({
   dir: z.string().optional().default(""),
   plat: z.string().optional().default("ios"),
   jump_link: z.string().optional().default(""),
-  client_version: z.string().optional().default("")
+  client_version: z.string().optional().default(""),
+  host_runtime: z.number().int().min(1).max(65535).default(1),
+  host_capabilities: z.array(z.string().regex(/^[a-z][a-z0-9-]{0,63}$/)).max(32).default([])
 });
 
 @Injectable()
@@ -49,6 +51,15 @@ export class DeeplinkService {
         error_code: "APP_NOT_AVAILABLE",
         message: "Mapped app is not available"
       });
+    }
+
+    if (!this.catalog.supportsRuntime(app, body.host_runtime, body.host_capabilities)) {
+      throw new HttpException({
+        success: false,
+        error_code: "HOST_RUNTIME_UPGRADE_REQUIRED",
+        message: "此应用需要更新的运行能力，请升级客户端后重试",
+        required: app.runtimeProfile
+      }, 426);
     }
 
     return {

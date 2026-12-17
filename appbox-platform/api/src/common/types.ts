@@ -21,6 +21,13 @@ export interface AppBoxGroup {
   updatedAt?: string;
 }
 
+export interface GuestRuntimeProfile {
+  schemaVersion: 1;
+  minimumHostRuntime: number;
+  launchMode: "auto" | "in-process" | "full-process";
+  requiredCapabilities: string[];
+}
+
 export interface AppBoxApp {
   id: string;
   name: string;
@@ -36,6 +43,7 @@ export interface AppBoxApp {
   downloadSha256?: string;
   nivmUrl?: string;
   nivmSha256?: string;
+  runtimeProfile?: GuestRuntimeProfile;
   entryUrl?: string;
   version?: string;
   build?: string;
@@ -148,6 +156,7 @@ export interface CatalogAppDTO {
   nh?: string;
   ver?: string;
   build?: string;
+  rp?: GuestRuntimeProfile;
 }
 
 export interface CatalogGroupDTO {

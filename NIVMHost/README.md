@@ -47,6 +47,67 @@ Live test outcomes and remaining acceptance limits are recorded in
 
 ## User flow
 
+### Capability-based package registration
+
+Host runtime version 2 supports `runtimeProfile` in admin API app records, mapped
+to `rp` in the client catalog. This describes existing host capabilities; it does
+not download new native runtime code. Omitting the profile keeps existing catalog
+records compatible. HBuilder is detected through `CFBundleExecutable=HBuilder`
+for every bundle ID and always uses its full-process bootstrap.
+
+```json
+{
+  "schemaVersion": 1,
+  "minimumHostRuntime": 2,
+  "launchMode": "auto",
+  "requiredCapabilities": ["nivm-v1", "hbuilder-bootstrap-v1", "scene-lifecycle-v1"]
+}
+```
+
+Supported launch modes are `auto`, `in-process`, and `full-process`. Supported
+requirements are `nivm-v1`, `in-process-bootstrap`, `full-process-bootstrap`,
+`scene-lifecycle-v1`, `hbuilder-bootstrap-v1`, and `flutter-sidecar-v1`. The last
+capability describes the existing source-built Flutter sidecar pipeline, which
+still validates its pinned bundle ID and engine; it does not make arbitrary
+Flutter engines or native plugins compatible.
+
+The same JSON may be embedded as `Payload/<app>.app/appbox-runtime.json` before
+computing the final IPA SHA-256. The catalog and package requirements are both
+enforced; conflicting explicit launch modes, invalid manifests, unsupported
+capabilities and newer minimum host versions fail before launch. An explicit
+in-process configuration cannot override HBuilder's full-process requirement.
+
+Inspect an already converted package and generate its hashes and registration
+requirements without modifying the IPA:
+
+```sh
+python3 Tools/inspect_guest_runtime.py /path/to/converted.ipa \
+  --package-url https://example.com/converted.ipa \
+  --nivm-url https://example.com/rocketship.nivm \
+  --output /tmp/app-registration.json
+```
+
+This produces an admin API payload fragment. Supply its category, group and icon
+when creating the app, or `PUT /admin/apps/<id>` to update `runtimeProfile` on an
+existing IPA record. `runtimeProfile: null` clears an override. The admin form has
+no runtime-profile editor yet. The inspection command checks package structure
+and requirements; conversion and successful real-device verification are still
+required before publishing. A host update introducing runtime version 2 must be
+installed once before these new profiles can be delivered.
+
+The client sends `X-AppBox-Host-Runtime` and `X-AppBox-Host-Capabilities` on catalog
+requests. Legacy clients retain unprofiled applications; applications with new
+profiles are withheld from clients that cannot enforce them. Deep-link resolution
+accepts the equivalent `host_runtime` and `host_capabilities` body properties and
+returns HTTP 426 with `HOST_RUNTIME_UPGRADE_REQUIRED` when requirements are unmet.
+
+Run the resolver checks without a connected phone:
+
+```sh
+swiftc Runner/GuestRuntimeProfile.swift Tests/GuestRuntimeProfileCheck.swift -o /tmp/runtime-check
+/tmp/runtime-check
+```
+
 1. The activated B face restores its last verified catalog from Application Support so a
    return/relaunch can render immediately, then refreshes the encrypted catalog
    from `AijinCatalogBaseURL` in the background.

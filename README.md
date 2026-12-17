@@ -32,6 +32,14 @@ validated application in AppBox Admin changes the iPhone catalog without a new
 client build. The current production catalog contains five enabled entries;
 normal converted packages require no per-app launcher code.
 
+Runtime host version 2 also supports declarative `runtimeProfile` requirements.
+New HBuilder applications are detected from their actual executable rather than
+a bundle-ID list. Catalog and optional package-manifest requirements are checked
+before replacing an installation and again before launch. Clients advertise their
+host version and capabilities; the API excludes incompatible records and deep
+links return `HOST_RUNTIME_UPGRADE_REQUIRED` when necessary. See the runtime
+profile workflow in [`NIVMHost/README.md`](./NIVMHost/README.md).
+
 ## Build and verification
 
 Server:

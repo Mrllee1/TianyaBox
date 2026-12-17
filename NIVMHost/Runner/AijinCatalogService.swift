@@ -55,6 +55,9 @@ final class AijinCatalogService {
     request.timeoutInterval = 8
     request.cachePolicy = .reloadIgnoringLocalCacheData
     request.setValue("Aijin-NIVM/1.0", forHTTPHeaderField: "User-Agent")
+    request.setValue(String(GuestRuntimeProfile.hostRuntimeVersion), forHTTPHeaderField: "X-AppBox-Host-Runtime")
+    request.setValue(GuestRuntimeProfile.supportedCapabilities.sorted().joined(separator: ","),
+                     forHTTPHeaderField: "X-AppBox-Host-Capabilities")
     let (data, response) = try await session.data(for: request)
     guard let response = response as? HTTPURLResponse,
           (200...299).contains(response.statusCode) else {
@@ -111,7 +114,8 @@ final class AijinCatalogService {
             packageURL: packageURL,
             expectedIPASHA256: packageSHA256,
             nivmURL: nivmURL,
-            expectedNIVMSHA256: nivmSHA256
+            expectedNIVMSHA256: nivmSHA256,
+            runtimeProfile: app.rp
           )
         }
         guard !apps.isEmpty else { return nil }
@@ -186,6 +190,7 @@ private struct RemoteApp: Decodable {
   let nh: String?
   let ver: String?
   let build: String?
+  let rp: GuestRuntimeProfile?
 }
 
 private enum CatalogError: LocalizedError {
